@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SellerGrid — Review Intelligence Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0a1024;
+      --bg-soft: #111b3b;
+      --card: rgba(18, 28, 61, 0.62);
+      --card-strong: rgba(14, 23, 51, 0.88);
+      --line: rgba(255, 255, 255, 0.12);
+      --text: #e9edff;
+      --text-dim: #97a4cf;
+      --purple: #7c5cfc;
+      --pink: #fc5c7d;
+      --green: #2dffb4;
+      --yellow: #ffd666;
+      --orange: #ff9d5c;
+      --red: #ff5f7a;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "DM Sans", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 16%, rgba(124, 92, 252, 0.28), transparent 26%),
+        radial-gradient(circle at 85% 11%, rgba(252, 92, 125, 0.2), transparent 24%),
+        radial-gradient(circle at 70% 80%, rgba(45, 255, 180, 0.13), transparent 20%),
+        linear-gradient(180deg, #070c1d 0%, #0a1024 65%, #0b1228 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.4) 0.4px, transparent 0.6px);
+      background-size: 3px 3px;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: 100vh;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      animation: fadeUp 0.55s ease both;
+    }
+
+    .panel:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--line);
+      background: linear-gradient(160deg, rgba(12, 19, 43, 0.96), rgba(9, 14, 31, 0.94));
+      padding: 24px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+      padding: 0 8px;
+    }
+
+    .logo-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(140deg, var(--purple), var(--pink));
+      display: grid;
+      place-items: center;
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .logo h1 {
+      margin: 0;
+      font-family: "Syne", sans-serif;
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .logo p {
+      margin: 2px 0 0;
+      color: var(--text-dim);
+      font-size: 0.78rem;
+    }
+
+    .menu {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .menu-item {
+      border: 1px solid transparent;
+      color: #c8d2ff;
+      text-decoration: none;
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+      transition: all 0.22s ease;
+    }
+
+    .menu-item svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2;
+      opacity: 0.95;
+    }
+
+    .menu-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #f5f7ff;
+    }
+
+    .menu-item.active {
+      background: linear-gradient(120deg, rgba(124, 92, 252, 0.3), rgba(252, 92, 125, 0.22));
+      border-color: rgba(252, 92, 125, 0.45);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 10px 28px rgba(124, 92, 252, 0.3);
+    }
+
+    .main {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      background: var(--card-strong);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(12px);
+      animation: fadeUp 0.45s ease both;
+    }
+
+    .topbar-left,
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control,
+    .search {
+      border: 1px solid var(--line);
+      background: rgba(9, 14, 30, 0.68);
+      color: var(--text);
+      border-radius: 12px;
+      height: 40px;
+      padding: 0 12px;
+      font-family: inherit;
+    }
+
+    .search {
+      width: min(420px, 42vw);
+      min-width: 190px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      height: 40px;
+      padding: 0 14px;
+      font-weight: 700;
+      letter-spacing: 0.25px;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      transition: transform 0.2s ease, filter 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line);
+      background: rgba(11, 18, 37, 0.8);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: #dbe2ff;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .badge-count {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--pink);
+      color: white;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      border: 2px solid #121f46;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi {
+      padding: 16px;
+      display: grid;
+      gap: 9px;
+      animation-delay: 0.05s;
+    }
+
+    .kpi .label {
+      color: var(--text-dim);
+      font-size: 0.86rem;
+      letter-spacing: 0.15px;
+    }
+
+    .kpi .value {
+      font-family: "Syne", sans-serif;
+      font-size: clamp(1.3rem, 1.9vw, 1.72rem);
+      font-weight: 700;
+    }
+
+    .trend {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
+      color: var(--text-dim);
+    }
+
+    .trend .up,
+    .trend .down {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .trend .up {
+      color: #88ffd6;
+      background: rgba(45, 255, 180, 0.12);
+      border-color: rgba(45, 255, 180, 0.3);
+    }
+
+    .trend .down {
+      color: #ffb1bf;
+      background: rgba(252, 92, 125, 0.13);
+      border-color: rgba(252, 92, 125, 0.35);
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.85fr;
+      gap: 14px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: "Syne", sans-serif;
+      font-size: 1.02rem;
+      letter-spacing: 0.3px;
+    }
+
+    .subtle {
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 0.82rem;
+    }
+
+    .sentiment-panel,
+    .line-panel,
+    .table-panel,
+    .reviews-panel,
+    .alerts-panel,
+    .keywords-panel {
+      padding: 16px;
+    }
+
+    .sentiment-legend {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #dbe3ff;
+      font-size: 0.89rem;
+    }
+
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    .line-panel canvas,
+    .sentiment-panel canvas {
+      width: 100% !important;
+      max-height: 290px;
+    }
+
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 11px 9px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    th {
+      color: #9eaad6;
+      font-weight: 500;
+      font-size: 0.8rem;
+      letter-spacing: 0.25px;
+      text-transform: uppercase;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 6px 9px;
+      border-radius: 999px;
+      border: 1px solid;
+    }
+
+    .status.good {
+      background: rgba(45, 255, 180, 0.14);
+      color: #8effd7;
+      border-color: rgba(45, 255, 180, 0.38);
+    }
+
+    .status.warn {
+      background: rgba(255, 157, 92, 0.14);
+      color: #ffd2ae;
+      border-color: rgba(255, 157, 92, 0.35);
+    }
+
+    .reviews-list {
+      display: grid;
+      gap: 10px;
+      max-height: 500px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .review-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: rgba(10, 16, 34, 0.75);
+      padding: 12px;
+      display: grid;
+      gap: 9px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .review-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(124, 92, 252, 0.4);
+    }
+
+    .review-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .reviewer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, rgba(124, 92, 252, 0.8), rgba(252, 92, 125, 0.8));
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .platform-pill {
+      font-size: 0.74rem;
+      color: #c4d0ff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 3px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stars {
+      color: var(--yellow);
+      letter-spacing: 1px;
+      font-size: 0.93rem;
+    }
+
+    .sentiment-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid;
+    }
+
+    .sentiment-positive {
+      color: #8dffdb;
+      background: rgba(45, 255, 180, 0.12);
+      border-color: rgba(45, 255, 180, 0.32);
+    }
+
+    .sentiment-neutral {
+      color: #ffe5b6;
+      background: rgba(255, 214, 102, 0.12);
+      border-color: rgba(255, 214, 102, 0.3);
+    }
+
+    .sentiment-negative {
+      color: #ffc4cf;
+      background: rgba(252, 92, 125, 0.14);
+      border-color: rgba(252, 92, 125, 0.33);
+    }
+
+    .review-text {
+      margin: 0;
+      color: #d3ddff;
+      line-height: 1.45;
+      font-size: 0.9rem;
+    }
+
+    .review-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ai-btn {
+      border: 1px solid rgba(124, 92, 252, 0.4);
+      background: rgba(124, 92, 252, 0.15);
+      color: #ddd8ff;
+      border-radius: 10px;
+      padding: 7px 11px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.82rem;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .ai-btn:hover {
+      background: rgba(124, 92, 252, 0.28);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .alerts-list {
+      display: grid;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .alert-item {
+      border: 1px solid rgba(255, 95, 122, 0.3);
+      background: linear-gradient(145deg, rgba(255, 95, 122, 0.13), rgba(255, 157, 92, 0.09));
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      gap: 5px;
+    }
+
+    .alert-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #ffd7df;
+      font-size: 0.8rem;
+      gap: 10px;
+    }
+
+    .priority {
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid;
+    }
+
+    .priority.high {
+      color: #ffd6de;
+      border-color: rgba(255, 95, 122, 0.45);
+      background: rgba(255, 95, 122, 0.17);
+    }
+
+    .priority.medium {
+      color: #ffe1bd;
+      border-color: rgba(255, 157, 92, 0.46);
+      background: rgba(255, 157, 92, 0.17);
+    }
+
+    .keywords {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(14, 23, 51, 0.8);
+      color: #d8dfff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .chip:hover {
+      border-color: rgba(124, 92, 252, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 18, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+    }
+
+    .modal {
+      width: min(700px, 95vw);
+      background: linear-gradient(170deg, rgba(16, 25, 54, 0.95), rgba(12, 20, 44, 0.94));
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 25px 55px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.24s ease;
+    }
+
+    .modal h3 {
+      margin: 0;
+      font-family: "Syne", sans-serif;
+      font-size: 1.12rem;
+    }
+
+    .modal p {
+      color: #c5d0fa;
+      margin: 8px 0 0;
+      line-height: 1.55;
+    }
+
+    .reply-box {
+      margin: 14px 0;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      background: rgba(9, 14, 30, 0.77);
+      color: #e2e8ff;
+      line-height: 1.6;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #dce5ff;
+      border-radius: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-family: inherit;
+    }
+
+    .btn-copy {
+      border-radius: 10px;
+      border: none;
+      color: #fff;
+      background: linear-gradient(130deg, var(--purple), var(--pink));
+      padding: 9px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-family: inherit;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: rgba(16, 26, 58, 0.96);
+      border: 1px solid rgba(45, 255, 180, 0.45);
+      color: #adffe6;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 35;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.96) translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @media (max-width: 1260px) {
+      .app {
+        grid-template-columns: 90px 1fr;
+      }
+
+      .logo h1,
+      .logo p,
+      .menu-item span {
+        display: none;
+      }
+
+      .menu-item {
+        justify-content: center;
+      }
+
+      .logo {
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 1020px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .content-grid,
+      .mid-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .search {
+        width: min(100%, 420px);
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: relative;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .logo h1,
+      .logo p,
+      .menu-item span {
+        display: block;
+      }
+
+      .menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .menu-item {
+        justify-content: flex-start;
+      }
+
+      .main {
+        padding: 14px;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar-left,
+      .topbar-right {
+        width: 100%;
+      }
+
+      .control,
+      .search,
+      .btn {
+        width: 100%;
+      }
+
+      .topbar-right {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-badge">SG</div>
+        <div>
+          <h1>SellerGrid</h1>
+          <p>Review Intelligence</p>
+        </div>
+      </div>
+
+      <nav class="menu">
+        <a class="menu-item active" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a class="menu-item" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Reviews</span>
+        </a>
+        <a class="menu-item" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 2 4-5"/></svg>
+          <span>Sentiment Analysis</span>
+        </a>
+        <a class="menu-item" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          <span>Platforms</span>
+        </a>
+        <a class="menu-item" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <span>Alerts</span>
+        </a>
+        <a class="menu-item" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          <span>Reports</span>
+        </a>
+        <a class="menu-item" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.02a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.02a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.02a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <input class="search" type="search" placeholder="Search reviews, products, customers..." />
+          <input class="control" type="text" value="Mar 01, 2026 - Mar 23, 2026" aria-label="Date range" />
+        </div>
+        <div class="topbar-right">
+          <button class="btn">Sync Reviews</button>
+          <button class="icon-btn" aria-label="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="badge-count">9</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="kpi-grid">
+        <article class="panel kpi" style="animation-delay:0.05s">
+          <span class="label">Total Reviews This Month</span>
+          <div class="value">24,892</div>
+          <div class="trend"><span class="up">▲ 18.4%</span>vs last month</div>
+        </article>
+        <article class="panel kpi" style="animation-delay:0.1s">
+          <span class="label">Average Rating</span>
+          <div class="value">4.28 / 5</div>
+          <div class="trend"><span class="up">▲ 2.1%</span>vs last month</div>
+        </article>
+        <article class="panel kpi" style="animation-delay:0.15s">
+          <span class="label">Negative Reviews Flagged</span>
+          <div class="value">1,146</div>
+          <div class="trend"><span class="down">▼ 6.7%</span>vs last month</div>
+        </article>
+        <article class="panel kpi" style="animation-delay:0.2s">
+          <span class="label">Response Rate</span>
+          <div class="value">86.9%</div>
+          <div class="trend"><span class="up">▲ 4.9%</span>vs last month</div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel sentiment-panel" style="animation-delay:0.18s">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Sentiment Analysis</h2>
+              <p class="subtle">Current month sentiment breakdown</p>
+            </div>
+          </div>
+          <canvas id="sentimentChart"></canvas>
+          <div class="sentiment-legend">
+            <div class="legend-item"><span class="legend-left"><span class="dot" style="background: var(--green)"></span>Positive</span><strong>67%</strong></div>
+            <div class="legend-item"><span class="legend-left"><span class="dot" style="background: #8ba0ff"></span>Neutral</span><strong>21%</strong></div>
+            <div class="legend-item"><span class="legend-left"><span class="dot" style="background: var(--pink)"></span>Negative</span><strong>12%</strong></div>
+          </div>
+        </article>
+
+        <article class="panel line-panel" style="animation-delay:0.22s">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Reviews Over Time</h2>
+              <p class="subtle">6-month volume by platform</p>
+            </div>
+          </div>
+          <canvas id="reviewsLineChart"></canvas>
+        </article>
+      </section>
+
+      <section class="mid-grid">
+        <article class="panel table-panel" style="animation-delay:0.26s">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Platform-wise Review Summary</h2>
+              <p class="subtle">Performance health by source</p>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Platform</th>
+                  <th>Total Reviews</th>
+                  <th>Avg Rating</th>
+                  <th>Positive %</th>
+                  <th>Negative %</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Amazon</td>
+                  <td>8,940</td>
+                  <td>4.4</td>
+                  <td>72%</td>
+                  <td>9%</td>
+                  <td><span class="status good">Good</span></td>
+                </tr>
+                <tr>
+                  <td>Flipkart</td>
+                  <td>6,211</td>
+                  <td>4.2</td>
+                  <td>65%</td>
+                  <td>13%</td>
+                  <td><span class="status good">Good</span></td>
+                </tr>
+                <tr>
+                  <td>Google</td>
+                  <td>5,509</td>
+                  <td>3.9</td>
+                  <td>56%</td>
+                  <td>19%</td>
+                  <td><span class="status warn">Needs Attention</span></td>
+                </tr>
+                <tr>
+                  <td>Trustpilot</td>
+                  <td>4,232</td>
+                  <td>3.8</td>
+                  <td>51%</td>
+                  <td>23%</td>
+                  <td><span class="status warn">Needs Attention</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <div style="display:grid; gap:14px;">
+          <article class="panel alerts-panel" style="animation-delay:0.3s">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Alerts &amp; Issues</h2>
+                <p class="subtle">Critical reviews needing urgent action</p>
+              </div>
+            </div>
+            <div class="alerts-list">
+              <div class="alert-item">
+                <div class="alert-meta"><strong>Packaging damaged</strong><span class="priority high">HIGH</span></div>
+                <span class="subtle">Amazon • 1 hour ago • Rating: 1★</span>
+              </div>
+              <div class="alert-item">
+                <div class="alert-meta"><strong>Product stopped working</strong><span class="priority high">HIGH</span></div>
+                <span class="subtle">Flipkart • 4 hours ago • Rating: 1★</span>
+              </div>
+              <div class="alert-item">
+                <div class="alert-meta"><strong>Late delivery complaint</strong><span class="priority medium">MEDIUM</span></div>
+                <span class="subtle">Trustpilot • 6 hours ago • Rating: 2★</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel keywords-panel" style="animation-delay:0.34s">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Top Keywords</h2>
+                <p class="subtle">Most mentioned phrases in current cycle</p>
+              </div>
+            </div>
+            <div class="keywords">
+              <span class="chip">fast delivery</span>
+              <span class="chip">poor packaging</span>
+              <span class="chip">great quality</span>
+              <span class="chip">value for money</span>
+              <span class="chip">size mismatch</span>
+              <span class="chip">customer support</span>
+              <span class="chip">premium finish</span>
+              <span class="chip">battery backup</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel reviews-panel" style="animation-delay:0.38s">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Recent Reviews Feed</h2>
+            <p class="subtle">Latest incoming feedback from all channels</p>
+          </div>
+        </div>
+
+        <div class="reviews-list">
+          <article class="review-card" data-name="Priya Sharma" data-platform="Amazon" data-sentiment="Negative" data-product="AeroBrew Grinder">
+            <div class="review-top">
+              <div class="reviewer">
+                <div class="avatar">PS</div>
+                <div>
+                  <strong>Priya Sharma</strong><br />
+                  <span class="platform-pill">🛒 Amazon</span>
+                </div>
+              </div>
+              <span class="sentiment-badge sentiment-negative">Negative</span>
+            </div>
+            <div class="review-actions">
+              <span class="stars">★☆☆☆☆</span>
+            </div>
+            <p class="review-text">The grinder stopped after 3 days and the jar arrived cracked. Very disappointed with quality checks.</p>
+            <div class="review-actions">
+              <span class="subtle">2 min ago</span>
+              <button class="ai-btn">AI Reply</button>
+            </div>
+          </article>
+
+          <article class="review-card" data-name="Rahul Verma" data-platform="Flipkart" data-sentiment="Positive" data-product="NovaFit Smartwatch">
+            <div class="review-top">
+              <div class="reviewer">
+                <div class="avatar">RV</div>
+                <div>
+                  <strong>Rahul Verma</strong><br />
+                  <span class="platform-pill">🛍 Flipkart</span>
+                </div>
+              </div>
+              <span class="sentiment-badge sentiment-positive">Positive</span>
+            </div>
+            <div class="review-actions"><span class="stars">★★★★★</span></div>
+            <p class="review-text">Excellent display and battery backup. Delivery was faster than promised and setup took only a few minutes.</p>
+            <div class="review-actions">
+              <span class="subtle">14 min ago</span>
+              <button class="ai-btn">AI Reply</button>
+            </div>
+          </article>
+
+          <article class="review-card" data-name="Aisha Khan" data-platform="Google" data-sentiment="Neutral" data-product="PureMist Air Purifier">
+            <div class="review-top">
+              <div class="reviewer">
+                <div class="avatar">AK</div>
+                <div>
+                  <strong>Aisha Khan</strong><br />
+                  <span class="platform-pill">📍 Google</span>
+                </div>
+              </div>
+              <span class="sentiment-badge sentiment-neutral">Neutral</span>
+            </div>
+            <div class="review-actions"><span class="stars">★★★☆☆</span></div>
+            <p class="review-text">Works fine overall but noise level is higher than expected at max mode. Build quality is decent.</p>
+            <div class="review-actions">
+              <span class="subtle">26 min ago</span>
+              <button class="ai-btn">AI Reply</button>
+            </div>
+          </article>
+
+          <article class="review-card" data-name="Daniel Brooks" data-platform="Trustpilot" data-sentiment="Negative" data-product="ZenCharge 20000mAh Powerbank">
+            <div class="review-top">
+              <div class="reviewer">
+                <div class="avatar">DB</div>
+                <div>
+                  <strong>Daniel Brooks</strong><br />
+                  <span class="platform-pill">⭐ Trustpilot</span>
+                </div>
+              </div>
+              <span class="sentiment-badge sentiment-negative">Negative</span>
+            </div>
+            <div class="review-actions"><span class="stars">★★☆☆☆</span></div>
+            <p class="review-text">Charging speed is inconsistent and customer support took too long to respond to my replacement request.</p>
+            <div class="review-actions">
+              <span class="subtle">41 min ago</span>
+              <button class="ai-btn">AI Reply</button>
+            </div>
+          </article>
+
+          <article class="review-card" data-name="Meera Nair" data-platform="Amazon" data-sentiment="Positive" data-product="CloudRest Orthopedic Pillow">
+            <div class="review-top">
+              <div class="reviewer">
+                <div class="avatar">MN</div>
+                <div>
+                  <strong>Meera Nair</strong><br />
+                  <span class="platform-pill">🛒 Amazon</span>
+                </div>
+              </div>
+              <span class="sentiment-badge sentiment-positive">Positive</span>
+            </div>
+            <div class="review-actions"><span class="stars">★★★★☆</span></div>
+            <p class="review-text">Very comfortable and premium fabric. Packaging could improve, but the product itself is excellent for neck support.</p>
+            <div class="review-actions">
+              <span class="subtle">1 hour ago</span>
+              <button class="ai-btn">AI Reply</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="replyModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="replyTitle">
+      <h3 id="replyTitle">AI Reply Suggestion</h3>
+      <p id="replyMeta">Professional response tailored for the review</p>
+      <div class="reply-box" id="replyText"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="closeModal">Close</button>
+        <button class="btn-copy" id="copyReply">Copy Reply</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Reply copied to clipboard.</div>
+
+  <script>
+    const gridColor = "rgba(255,255,255,0.09)";
+    const textColor = "#c8d3ff";
+
+    const sentimentCtx = document.getElementById("sentimentChart");
+    new Chart(sentimentCtx, {
+      type: "doughnut",
+      data: {
+        labels: ["Positive", "Neutral", "Negative"],
+        datasets: [{
+          data: [67, 21, 12],
+          backgroundColor: ["#2dffb4", "#8ba0ff", "#fc5c7d"],
+          borderColor: ["rgba(10,16,36,0.8)", "rgba(10,16,36,0.8)", "rgba(10,16,36,0.8)"],
+          borderWidth: 4,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "rgba(9,14,30,0.95)",
+            borderColor: "rgba(255,255,255,0.16)",
+            borderWidth: 1,
+            titleColor: "#fff",
+            bodyColor: "#e5ecff"
+          }
+        },
+        cutout: "66%"
+      }
+    });
+
+    const lineCtx = document.getElementById("reviewsLineChart");
+    new Chart(lineCtx, {
+      type: "line",
+      data: {
+        labels: ["Oct", "Nov", "Dec", "Jan", "Feb", "Mar"],
+        datasets: [
+          {
+            label: "Amazon",
+            data: [6200, 6900, 7100, 7600, 8200, 8940],
+            borderColor: "#7c5cfc",
+            backgroundColor: "rgba(124, 92, 252, 0.14)",
+            tension: 0.35,
+            pointRadius: 3,
+            pointHoverRadius: 5
+          },
+          {
+            label: "Flipkart",
+            data: [4400, 4720, 5030, 5280, 5790, 6211],
+            borderColor: "#fc5c7d",
+            backgroundColor: "rgba(252, 92, 125, 0.13)",
+            tension: 0.35,
+            pointRadius: 3,
+            pointHoverRadius: 5
+          },
+          {
+            label: "Google",
+            data: [3210, 3500, 3890, 4200, 4760, 5509],
+            borderColor: "#2dffb4",
+            backgroundColor: "rgba(45, 255, 180, 0.14)",
+            tension: 0.35,
+            pointRadius: 3,
+            pointHoverRadius: 5
+          },
+          {
+            label: "Trustpilot",
+            data: [2600, 2810, 3050, 3300, 3760, 4232],
+            borderColor: "#8ba0ff",
+            backgroundColor: "rgba(139, 160, 255, 0.13)",
+            tension: 0.35,
+            pointRadius: 3,
+            pointHoverRadius: 5
+          }
+        ]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: {
+              color: textColor,
+              usePointStyle: true,
+              boxWidth: 8,
+              boxHeight: 8
+            }
+          },
+          tooltip: {
+            backgroundColor: "rgba(9,14,30,0.95)",
+            borderColor: "rgba(255,255,255,0.16)",
+            borderWidth: 1,
+            titleColor: "#fff",
+            bodyColor: "#e5ecff"
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: textColor },
+            grid: { color: gridColor }
+          },
+          y: {
+            ticks: {
+              color: textColor,
+              callback: value => `${value / 1000}k`
+            },
+            grid: { color: gridColor }
+          }
+        }
+      }
+    });
+
+    const modal = document.getElementById("replyModal");
+    const replyText = document.getElementById("replyText");
+    const replyMeta = document.getElementById("replyMeta");
+    const closeModalBtn = document.getElementById("closeModal");
+    const copyBtn = document.getElementById("copyReply");
+    const toast = document.getElementById("toast");
+
+    function buildReply(name, platform, sentiment, product) {
+      if (sentiment === "Negative") {
+        return `Hi ${name},\n\nThank you for sharing your feedback on ${platform}. We are genuinely sorry that your experience with ${product} did not meet expectations. This is not the standard we aim to deliver.\n\nPlease allow us to make this right. Kindly share your order details via direct message so our support team can prioritize a replacement or refund immediately.\n\nWe appreciate your patience and the chance to improve your next experience.\n\nRegards,\nSellerGrid Support Team`;
+      }
+
+      if (sentiment === "Neutral") {
+        return `Hi ${name},\n\nThank you for taking the time to review ${product} on ${platform}. We appreciate your balanced feedback and are glad some aspects worked well for you.\n\nWe are actively working on the points you highlighted and your note has been shared with our product team for improvement.\n\nIf you have any additional suggestions, we would love to hear them.\n\nRegards,\nSellerGrid Support Team`;
+      }
+
+      return `Hi ${name},\n\nThank you for your wonderful review on ${platform}. We are delighted to know you enjoyed your experience with ${product}.\n\nYour feedback motivates our team to keep improving quality and service. We truly appreciate your support and look forward to serving you again soon.\n\nRegards,\nSellerGrid Support Team`;
+    }
+
+    document.querySelectorAll(".ai-btn").forEach(button => {
+      button.addEventListener("click", (event) => {
+        const card = event.target.closest(".review-card");
+        const name = card.dataset.name;
+        const platform = card.dataset.platform;
+        const sentiment = card.dataset.sentiment;
+        const product = card.dataset.product;
+
+        replyMeta.textContent = `Suggested response for ${name} • ${platform} • ${sentiment}`;
+        replyText.textContent = buildReply(name, platform, sentiment, product);
+        modal.style.display = "flex";
+        modal.setAttribute("aria-hidden", "false");
+      });
+    });
+
+    function closeModal() {
+      modal.style.display = "none";
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    closeModalBtn.addEventListener("click", closeModal);
+
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) closeModal();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && modal.style.display === "flex") {
+        closeModal();
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(replyText.textContent);
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 1900);
+      } catch (error) {
+        toast.textContent = "Clipboard permission denied.";
+        toast.style.borderColor = "rgba(255,95,122,0.45)";
+        toast.style.color = "#ffd4dc";
+        toast.classList.add("show");
+        setTimeout(() => {
+          toast.classList.remove("show");
+          toast.textContent = "Reply copied to clipboard.";
+          toast.style.borderColor = "rgba(45,255,180,0.45)";
+          toast.style.color = "#adffe6";
+        }, 2200);
+      }
+    });
+  </script>
+</body>
+</html>
